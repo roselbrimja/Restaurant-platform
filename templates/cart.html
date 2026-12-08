@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sepetim - LezzetDurağı</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --maroon: #6e1423; --maroon-dark: #4f0d18; --cream-bg: #fdf8f4; --peach-soft: #f5e6dc; --text-dark: #2c1810; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--cream-bg); color: var(--text-dark); }
+        .container { max-width: 980px; margin: 40px auto; padding: 0 20px; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .header a { color: var(--maroon); text-decoration: none; font-weight: 700; font-size: 15px; }
+        
+        .cart-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; align-items: start; }
+        .card { background: white; border-radius: 24px; padding: 28px; border: 1px solid #f0e3da; box-shadow: 0 10px 30px rgba(44,24,16,0.05); }
+        
+        .cart-item { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; border-bottom: 1px dashed #eadcd3; gap: 14px; }
+        .cart-item:last-child { border-bottom: none; }
+        .item-left { display: flex; align-items: center; gap: 14px; }
+        .item-left img { width: 68px; height: 68px; border-radius: 14px; object-fit: cover; }
+        .btn-del { color: #c62828; text-decoration: none; font-weight: 700; font-size: 13px; padding: 6px 10px; border-radius: 8px; }
+        .btn-del:hover { background: #fdecea; }
+        
+        @media (max-width: 820px) { .cart-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🛒 Sepetim</h1>
+            <a href="/menu">+ Menüye Ürün Ekle</a>
+        </div>
+
+        {% if cart_items %}
+        <div class="cart-grid">
+            <!-- العمود اليساري: قائمة الأكلات المضافة -->
+            <div class="card">
+                {% for item in cart_items %}
+                <div class="cart-item">
+                    <div class="item-left">
+                            {% set p_img = item.image_url or item.image or (
+                                'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=300' if 'Klasik' in item.product_name else
+                                'https://images.unsplash.com/photo-1550547660-d9450f859349?w=300' if 'Double' in item.product_name else
+                                'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=300' if 'Pizza' in item.product_name else
+                                'https://images.unsplash.com/photo-1576107232684-1279f390859f?w=300' if 'Patates' in item.product_name else
+                                'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?w=300'
+                            ) %}
+                        <img src="{{ p_img }}" alt="{{ item.product_name }}">                        <div>
+                            <h4>{{ item.product_name }} (x{{ item.quantity }})</h4>
+                            {% if item.options %}
+                            <div style="font-size: 12px; color: #6e5a52; margin-top: 3px;">
+                                {% for opt in item.options %}• {{ opt.option_name }} {% endfor %}
+                            </div>
+                            {% endif %}
+                            <div style="color: var(--maroon); font-weight: 800; margin-top: 6px; font-size: 15px;">
+                             {{ "%.2f"|format(item.item_total or item.total_price or item.subtotal or (item.unit_price * item.quantity)) }} TL                            </div>
+                        </div>
+                    </div>
+                    <a href="/remove_from_cart/{{ item.cart_item_id }}" class="btn-del">Sil</a>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- العمود اليميني: معلومات الطلب والتوصيل والدفع -->
+            <div class="card">
+                <h3 style="margin-bottom: 18px;">Sipariş & Ödeme Bilgileri</h3>
+                <form action="/checkout" method="POST">
+                    <div style="margin-bottom: 14px;">
+                        <label style="display:block; font-size:13px; font-weight:700; margin-bottom:6px;">Adınız Soyadınız</label>
+                        <input type="text" name="customer_name" placeholder="Örn: Ayşe Yılmaz" required style="width:100%; padding:11px 14px; border-radius:12px; border:1.5px solid #d8c3b8;">
+                    </div>
+
+                    <div style="margin-bottom: 14px;">
+                        <label style="display:block; font-size:13px; font-weight:700; margin-bottom:6px;">Telefon Numaranız</label>
+                        <input type="tel" name="phone" placeholder="05XX XXX XX XX" required style="width:100%; padding:11px 14px; border-radius:12px; border:1.5px solid #d8c3b8;">
+                    </div>
+
+                    <div style="margin-bottom: 14px;">
+                        <label style="display:block; font-size:13px; font-weight:700; margin-bottom:6px;">Teslimat Seçeneği</label>
+                        <select name="delivery_type" id="deliveryType" onchange="toggleFields()" style="width:100%; padding:11px 14px; border-radius:12px; border:1.5px solid #d8c3b8; background:white;">
+                            <option value="Adrese Teslimat">🛵 Adrese Teslimat (Eve Sipariş)</option>
+                            <option value="Gel-Al">🛍️ Gel-Al (Restorandan Teslim)</option>
+                        </select>
+                    </div>
+
+                    <div id="addressBox" style="margin-bottom: 14px;">
+                        <label style="display:block; font-size:13px; font-weight:700; margin-bottom:6px;">Teslimat Adresi</label>
+                        <textarea name="address" id="addressInput" rows="2" placeholder="Mahalle, Sokak, Bina No, Daire..." required style="width:100%; padding:11px 14px; border-radius:12px; border:1.5px solid #d8c3b8; font-family:inherit;"></textarea>
+                    </div>
+
+                    <div style="margin-bottom: 14px;">
+                        <label style="display:block; font-size:13px; font-weight:700; margin-bottom:6px;">Ödeme Yöntemi</label>
+                        <select name="payment_method" id="paymentMethod" onchange="toggleFields()" style="width:100%; padding:11px 14px; border-radius:12px; border:1.5px solid #d8c3b8; background:white;">
+                            <option value="Kredi / Banka Kartı">💳 Kredi / Banka Kartı</option>
+                            <option value="Kapıda Nakit">💵 Kapıda Nakit Ödeme</option>
+                        </select>
+                    </div>
+
+                    <div id="cardBox" style="background: #fdf8f4; padding: 14px; border-radius: 14px; border: 1px dashed #d8c3b8; margin-bottom: 16px;">
+                        <div style="margin-bottom: 10px;">
+                            <label style="display:block; font-size:12px; font-weight:700; margin-bottom:4px;">Kart Üzerindeki İsim</label>
+                            <input type="text" name="card_holder" id="cardHolder" placeholder="Örn: AYŞE YILMAZ" required style="width:100%; padding:9px 12px; border-radius:10px; border:1.5px solid #d8c3b8;">
+                        </div>
+                        <div>
+                            <label style="display:block; font-size:12px; font-weight:700; margin-bottom:4px;">Kart Numarası (Demo)</label>
+                            <input type="text" name="card_number" id="cardNumber" placeholder="XXXX XXXX XXXX 4242" maxlength="19" required style="width:100%; padding:9px 12px; border-radius:10px; border:1.5px solid #d8c3b8;">
+                        </div>
+                    </div>
+
+                    <div style="background: #f5e6dc; padding: 14px 18px; border-radius: 16px; display: flex; justify-content: space-between; font-weight: 800; color: #6e1423; font-size: 18px; margin-bottom: 16px;">
+                        <span>Genel Toplam:</span>
+                        <span>{{ "%.2f"|format(grand_total) }} TL</span>
+                    </div>
+
+                    <button type="submit" style="width:100%; background:#6e1423; color:white; border:none; padding:14px; border-radius:20px; font-size:15px; font-weight:700; cursor:pointer;">
+                        ✓ Siparişi Onayla ve Oluştur
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% else %}
+        <div class="card" style="text-align: center; padding: 50px 20px;">
+            <div style="font-size: 48px; margin-bottom: 10px;">🛒</div>
+            <h3>Sepetiniz şu anda boş</h3>
+            <p style="color: #6e5a52; margin: 10px 0 20px;">Lezzetli yemeklerimizi incelemek için menüye göz atabilirsiniz.</p>
+            <a href="/menu" style="background: #6e1423; color: white; padding: 12px 24px; border-radius: 20px; text-decoration: none; font-weight: 700;">Menüye Git →</a>
+        </div>
+        {% endif %}
+    </div>
+
+    <script>
+        function toggleFields() {
+            const delType = document.getElementById('deliveryType').value;
+            const addressBox = document.getElementById('addressBox');
+            const addressInput = document.getElementById('addressInput');
+            if (delType === 'Adrese Teslimat') {
+                addressBox.style.display = 'block';
+                addressInput.required = true;
+            } else {
+                addressBox.style.display = 'none';
+                addressInput.required = false;
+            }
+
+            const payMethod = document.getElementById('paymentMethod').value;
+            const cardBox = document.getElementById('cardBox');
+            const cardHolder = document.getElementById('cardHolder');
+            const cardNumber = document.getElementById('cardNumber');
+            if (payMethod === 'Kredi / Banka Kartı') {
+                cardBox.style.display = 'block';
+                cardHolder.required = true;
+                cardNumber.required = true;
+            } else {
+                cardBox.style.display = 'none';
+                cardHolder.required = false;
+                cardNumber.required = false;
+            }
+        }
+    </script>
+</body>
+</html>

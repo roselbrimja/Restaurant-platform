@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LezzetDurağı - Yemek Özelleştir</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --maroon: #6e1423; --maroon-dark: #4f0d18; --cream-bg: #fdf8f4; --peach-soft: #f5e6dc; --text-dark: #2c1810; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--cream-bg); color: var(--text-dark); }
+        .container { max-width: 850px; margin: 40px auto; padding: 0 20px; }
+        .back-link { display: inline-block; margin-bottom: 20px; color: var(--maroon); text-decoration: none; font-weight: 700; }
+        .product-link { padding: 8px 16px; border-radius: 20px; text-decoration: none; font-size: 13px; font-weight: 700; background: #f5e6dc; color: #2c1810; }
+        .product-link.active { background: #6e1423; color: white; }
+        .box { background: white; border-radius: 24px; padding: 30px; border: 1px solid #f0e3da; box-shadow: 0 10px 30px rgba(44,24,16,0.06); display: grid; grid-template-columns: 1fr 1.2fr; gap: 30px; }
+        .box img { width: 100%; height: 260px; object-fit: cover; border-radius: 18px; }
+        .badge { background: var(--peach-soft); color: var(--maroon); padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 800; }
+        h1 { font-size: 26px; margin: 10px 0 8px; }
+        .desc { color: #6e5a52; font-size: 14px; margin-bottom: 20px; line-height: 1.5; }
+        .option-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border: 1.5px solid #eadcd3; border-radius: 14px; margin-bottom: 10px; cursor: pointer; }
+        .option-item:hover { border-color: var(--maroon); background: #fffaf7; }
+        .opt-type { font-size: 11px; padding: 2px 8px; border-radius: 8px; background: var(--peach-soft); color: var(--maroon); margin-left: 6px; font-weight: 700; }
+        .qty-row { display: flex; align-items: center; gap: 15px; margin: 20px 0; }
+        .qty-row input { width: 70px; padding: 8px; border-radius: 10px; border: 1.5px solid #d8c3b8; font-weight: 700; text-align: center; }
+        .total-box { background: var(--peach-soft); padding: 15px 20px; border-radius: 16px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+        .total-price { font-size: 24px; font-weight: 800; color: var(--maroon); }
+        .btn-submit { width: 100%; background: var(--maroon); color: white; border: none; padding: 14px; border-radius: 25px; font-size: 16px; font-weight: 700; cursor: pointer; }
+        .btn-submit:hover { background: var(--maroon-dark); }
+        @media (max-width: 720px) { .box { grid-template-columns: 1fr; } }
+
+        .prod-pill { padding: 8px 16px; border-radius: 20px; text-decoration: none; font-size: 13px; font-weight: 700; background: #f5e6dc; color: #2c1810; }
+        .prod-pill.active { background: #6e1423; color: white; }
+    </style>
+</head>
+<body>
+    <div class="container">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <a href="/menu" class="back-link" style="margin-bottom: 0;">← Menüye Dön</a>
+            <a href="/cart" style="background: #f5e6dc; color: #6e1423; padding: 8px 18px; border-radius: 20px; text-decoration: none; font-weight: 700; font-size: 14px;">🛒 Sepete Git →</a>
+        </div>
+
+        {% if request.args.get('added') %}
+        <div style="background: #e6f4ea; color: #1e7e34; padding: 14px 20px; border-radius: 14px; margin-bottom: 20px; font-weight: 700; font-size: 14px; display: flex; justify-content: space-between; align-items: center;">
+            <span>✓ Özelleştirilmiş ürün sepete eklendi!</span>
+            <a href="/cart" style="color: #1e7e34; text-decoration: underline;">Sepeti Görüntüle</a>
+        </div>
+        {% endif %}
+
+        <div style="margin-bottom: 20px; display: flex; gap: 10px; flex-wrap: wrap;">
+            {% for p in all_products %}
+            <a href="/customize/{{ p.product_id }}" class="prod-pill {% if product and p.product_id == product.product_id %}active{% endif %}">
+                {{ p.product_name }}
+            </a>
+            {% endfor %}
+        </div>
+
+
+
+        <div class="box">
+            <div>
+                <img src="{{ product.image }}" alt="{{ product.product_name }}">
+                <div style="margin-top: 15px;">
+                    <span class="badge">{{ product.category_name }}</span>
+                    <h1>{{ product.product_name }}</h1>
+                    <p class="desc">{{ product.description }}</p>
+                    <p style="font-weight: 700; color: var(--maroon);">Başlangıç Fiyatı: {{ "%.2f"|format(product.price) }} TL</p>
+                </div>
+            </div>
+
+            <form action="/add_to_cart" method="POST">
+                <input type="hidden" name="product_id" value="{{ product.product_id }}">
+                <h3 style="margin-bottom: 14px;">Özelleştirme Seçenekleri</h3>
+
+                {% for opt in options %}
+                <label class="option-item">
+                    <div>
+                        <input type="checkbox" name="options" value="{{ opt.option_id }}" data-price="{{ opt.additional_price }}" onchange="calculateTotal()">
+                        <strong style="margin-left: 8px;">{{ opt.option_name }}</strong>
+                        <span class="opt-type">{{ opt.option_type }}</span>
+                    </div>
+                    <span style="font-weight: 700; color: var(--maroon);">
+                        {% if opt.additional_price > 0 %}+{{ "%.2f"|format(opt.additional_price) }} TL{% else %}Ücretsiz{% endif %}
+                    </span>
+                </label>
+                {% endfor %}
+
+                <div class="qty-row">
+                    <label><strong>Adet:</strong></label>
+                    <input type="number" id="qty" name="quantity" value="1" min="1" max="20" onchange="calculateTotal()">
+                </div>
+
+                <div class="total-box">
+                    <span>Toplam Tutar:</span>
+                    <span class="total-price" id="totalDisplay" data-base-price="{{ product.price }}">{{ "%.2f"|format(product.price) }} TL</span>
+                </div>
+
+                <button type="submit" class="btn-submit">🛒 Sepete Ekle</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const basePrice = parseFloat(document.getElementById('totalDisplay').dataset.basePrice);
+        function calculateTotal() {
+            let extra = 0;
+            document.querySelectorAll('input[name="options"]:checked').forEach(cb => {
+                extra += parseFloat(cb.getAttribute('data-price'));
+            });
+            const qty = parseInt(document.getElementById('qty').value) || 1;
+            const total = (basePrice + extra) * qty;
+            document.getElementById('totalDisplay').innerText = total.toFixed(2) + " TL";
+        }
+    </script>
+</body>
+</html>

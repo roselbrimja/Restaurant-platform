@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LezzetDurağı - Sipariş Takibi</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --maroon: #6e1423; --maroon-dark: #4f0d18; --cream-bg: #fdf8f4; --peach-soft: #f5e6dc; --text-dark: #2c1810; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--cream-bg); color: var(--text-dark); }
+        .container { max-width: 780px; margin: 45px auto; padding: 0 20px; }
+        .top-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .top-nav a { color: var(--maroon); text-decoration: none; font-weight: 700; }
+        .card { background: white; border-radius: 24px; padding: 30px; border: 1px solid #f0e3da; box-shadow: 0 10px 30px rgba(44,24,16,0.06); margin-bottom: 24px; }
+        .form-grid { display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: end; margin-top: 18px; }        .form-group label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+        .form-group input { width: 100%; padding: 12px 14px; border-radius: 14px; border: 1.5px solid #d8c3b8; font-size: 14px; }
+        .btn-track { background: var(--maroon); color: white; border: none; padding: 13px 24px; border-radius: 14px; font-weight: 700; cursor: pointer; font-size: 14px; }
+        .btn-track:hover { background: var(--maroon-dark); }
+        .error-box { background: #fdecea; color: #b71c1c; padding: 14px; border-radius: 14px; margin-top: 16px; font-size: 14px; font-weight: 600; }
+        
+        /* شريط مراحل الطلب */
+        .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 25px 0; }
+        .step { text-align: center; padding: 14px 8px; border-radius: 16px; background: #f7efe9; color: #8c766d; font-size: 13px; font-weight: 700; border: 1.5px solid transparent; }
+        .step.active { background: var(--maroon); color: white; box-shadow: 0 6px 16px rgba(110,20,35,0.2); }
+        .step.passed { background: var(--peach-soft); color: var(--maroon); border-color: var(--maroon); }
+        
+        .order-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding-bottom: 16px; border-bottom: 1px dashed #eadcd3; }
+        .item-line { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #f7efe9; font-size: 14px; }
+        .demo-bar { margin-top: 20px; padding-top: 15px; border-top: 1px dashed #eadcd3; font-size: 12px; color: #6e5a52; }
+        .demo-bar a { display: inline-block; margin: 5px 4px 0 0; padding: 5px 10px; background: var(--peach-soft); color: var(--maroon); border-radius: 10px; text-decoration: none; font-weight: 700; }
+        @media (max-width: 680px) { .form-grid { grid-template-columns: 1fr; } .steps { grid-template-columns: 1fr 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="top-nav">
+            <h1>📍 Sipariş Takibi</h1>
+            <a href="/">← Ana Sayfa</a>
+        </div>
+
+      <div class="card">
+         <p style="color: #6e5a52; font-size: 14px;">Siparişinizin güncel durumunu öğrenmek için <strong>Sipariş Numaranızı</strong> giriniz.</p>
+         <form action="/track" method="POST" class="form-grid">
+             <div class="form-group">
+                 <label>Sipariş Numarası</label>
+                 <input type="text" name="order_number" placeholder="Örn: ORD-1307" required>
+             </div>
+             <button type="submit" class="btn-track">Sorgula →</button>
+         </form>
+
+         {% if error %}
+         <div class="error-box">⚠️ {{ error }}</div>
+         {% endif %}
+     </div>
+
+        {% if order %}
+        {% set statuses = ['Alındı', 'Hazırlanıyor', 'Hazır', 'Teslim Edildi'] %}
+        {% set current_idx = statuses.index(order.order_status) if order.order_status in statuses else 0 %}
+
+        <div class="card">
+            <div class="order-meta">
+                <div>
+                    <span style="font-size: 12px; color: #6e5a52;">Sipariş No</span>
+                    <h2 style="color: var(--maroon);">{{ order.order_number }}</h2>
+                </div>
+                <div>
+                    <span style="font-size: 12px; color: #6e5a52;">Müşteri</span>
+                    <h4>{{ order.customer_name }}</h4>
+                </div>
+                {% if order.notes %}
+                <div style="width: 100%; margin-top: 10px; padding: 10px 14px; background: #fdf8f4; border-radius: 12px; font-size: 13px; color: #2c1810;">
+                    📦 <strong>Teslimat & Ödeme:</strong> {{ order.notes }}
+                </div>
+                {% endif %}
+                <div>
+                    <span style="font-size: 12px; color: #6e5a52;">Toplam Tutar</span>
+                    <h4 style="color: var(--maroon);">{{ "%.2f"|format(order.total_amount) }} TL</h4>
+                </div>
+            </div>
+
+            <div class="steps">
+                {% for st in statuses %}
+                <div class="step {% if loop.index0 == current_idx %}active{% elif loop.index0 < current_idx %}passed{% endif %}">
+                    {{ loop.index }}. {{ st }}
+                </div>
+                {% endfor %}
+            </div>
+
+            {% if order_items %}
+            <h4 style="margin-bottom: 10px;">Sipariş İçeriği</h4>
+            {% for item in order_items %}
+            <div class="item-line">
+                <div>
+                    <strong>{{ item.product_name }}</strong> (x{{ item.quantity }})
+                    {% if item.options %}
+                    <div style="font-size: 12px; color: #6e5a52;">
+                        {% for o in item.options %}• {{ o.option_name }} {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+                <strong>{{ "%.2f"|format(item.unit_price * item.quantity) }} TL</strong>
+            </div>
+            {% endfor %}
+            {% endif %}
+
+            <div class="demo-bar">
+                <span>Durumu Güncelle (Demo / Restoran Paneli):</span><br>
+                {% for st in statuses %}
+                <a href="/update_status/{{ order.order_id }}/{{ st }}">{{ st }}</a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</body>
+</html>
