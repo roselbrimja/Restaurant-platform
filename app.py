@@ -145,6 +145,38 @@ def remove_from_cart(cart_item_id):
     conn.close()
     return redirect(url_for('cart'))
 
+
+@app.route('/update_cart_quantity/<int:cart_item_id>', methods=['POST'])
+def update_cart_quantity(cart_item_id):
+    conn = get_db_connection()
+    cart_id = get_or_create_cart(conn)
+
+    item = conn.execute('''
+        SELECT quantity FROM Cart_Items
+        WHERE cart_item_id = ? AND cart_id = ?
+    ''', (cart_item_id, cart_id)).fetchone()
+
+    if item:
+        action = request.form.get('action')
+        quantity = item['quantity']
+
+        if action == 'increase':
+            quantity += 1
+        elif action == 'decrease':
+            quantity = max(1, quantity - 1)
+
+        conn.execute('''
+            UPDATE Cart_Items
+            SET quantity = ?
+            WHERE cart_item_id = ? AND cart_id = ?
+        ''', (quantity, cart_item_id, cart_id))
+
+        conn.commit()
+
+    conn.close()
+    return redirect(url_for('cart'))
+
+
 # إنشاء الطلب وحفظه في جداول Orders
 @app.route('/checkout', methods=['POST'])
 def checkout():
