@@ -1,0 +1,8 @@
+.git
+__pycache__
+*.pyc
+*.db
+.venv
+venv
+DevOps_Proje_Notlari.md
+*.pdf

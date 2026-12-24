@@ -2,8 +2,7 @@ import os
 import sqlite3
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DB_NAME = os.path.join(BASE_DIR, "restaurant.db")
-
+DB_NAME = os.environ.get("DB_PATH", os.path.join(BASE_DIR, "restaurant.db"))
 def get_db_connection():
     conn = sqlite3.connect(DB_NAME)
     conn.row_factory = sqlite3.Row

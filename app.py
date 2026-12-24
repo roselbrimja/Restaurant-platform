@@ -1,3 +1,4 @@
+import os
 import random
 from flask import Flask, render_template, request, redirect, url_for, session
 from database import get_db_connection, init_db
@@ -291,4 +292,4 @@ def update_status(order_id, new_status):
     return redirect(url_for('track'))
 if __name__ == '__main__':
     init_db()
-    app.run(debug=True)
+app.run(host='0.0.0.0', port=int(os.environ.get('PORT', 5000)), debug=False)
