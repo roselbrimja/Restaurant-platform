@@ -15,9 +15,118 @@ Kullanıcıların restoran menüsünü inceleyebildiği, yemeklerini kendi terci
 - **DevOps & Cloud:** Git, GitHub, GitHub Actions, Docker, Cloud Platform
 
 ## Proje Klasör Yapısı
-- `src/` : Uygulama kaynak kodları
-- `tests/` : Otomatik birim testleri (Unit Tests)
-- `docs/` : Proje gereksinimleri ve mimari dokümanları
 
+```text
+Restaurant-platform/
+│
+├── app.py
+├── database.py
+├── requirements.txt
+├── Dockerfile
+├── .dockerignore
+├── .gitignore
+│
+├── templates/
+│   ├── home.html
+│   ├── menu.html
+│   ├── cart.html
+│   └── ...
+│
+├── tests/
+│   └── test_app.py
+│
+└── .github/
+    └── workflows/
+        └── python-tests.yml
+```
+
+Proje, Flask uygulama dosyalarını, veritabanı işlemlerini, HTML şablonlarını ve otomatik testleri ayrı bölümlerde düzenleyecek şekilde yapılandırılmıştır.
 ## Kurulum ve Çalıştırma
-*(Uygulama geliştirme aşamasındadır, kurulum adımları eklenecektir.)*
+
+### Gereksinimler
+- Python 3.12 veya üzeri
+- pip
+
+### 1. Projeyi Klonlama
+
+```bash
+git clone https://github.com/roselbrimja/Restaurant-platform.git
+cd Restaurant-platform
+```
+
+### 2. Sanal Ortam Oluşturma
+
+```bash
+python -m venv .venv
+```
+
+### 3. Sanal Ortamı Etkinleştirme
+
+Windows:
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+Linux / macOS:
+
+```bash
+source .venv/bin/activate
+```
+
+### 4. Gerekli Paketleri Yükleme
+
+```bash
+pip install -r requirements.txt
+```
+
+### 5. Uygulamayı Başlatma
+
+```bash
+python app.py
+```
+
+Uygulama varsayılan olarak aşağıdaki adreste çalışır:
+
+`http://127.0.0.1:5000`
+
+### 6. Otomatik Testleri Çalıştırma
+
+```bash
+python -m unittest discover -s tests -v
+```
+## DevOps ve Bulut Dağıtımı
+
+Proje geliştirme sürecinde Git ve GitHub kullanılarak sürüm kontrolü ve ekip çalışması süreçleri yönetilmiştir.
+
+### Kullanılan DevOps Araçları
+
+- **Git & GitHub:** Kaynak kod yönetimi, branch ve Pull Request iş akışı.
+- **GitHub Actions:** Kod değişikliklerinde otomatik birim testlerinin çalıştırılması (CI Pipeline).
+- **Docker:** Uygulamanın container ortamında çalıştırılması.
+- **Docker Volume:** SQLite veritabanı verilerinin kalıcı olarak saklanması.
+- **Render:** Uygulamanın bulut ortamında yayınlanması.
+
+### Otomatik Test ve CI
+
+GitHub Actions kullanılarak `main` branch'ine yönelik Pull Request ve push işlemlerinde otomatik test süreci yapılandırılmıştır.
+
+### Canlı Uygulama
+
+Uygulamanın yayınlanan sürümüne aşağıdaki bağlantıdan erişilebilir:
+
+**Render URL:** https://restoran-sistemi-4iy5.onrender.com
+
+### Health Check
+
+Uygulamanın çalışır durumda olduğunu kontrol etmek için Health Check endpoint'i eklenmiştir:
+
+`https://restoran-sistemi-4iy5.onrender.com/health`
+
+Başarılı yanıt:
+
+```json
+{
+  "status": "healthy"
+}
+```
