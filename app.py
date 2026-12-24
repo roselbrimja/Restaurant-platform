@@ -5,6 +5,9 @@ from database import get_db_connection, init_db
 
 app = Flask(__name__)
 app.secret_key = "lezzet_duragi_secret_key"
+@app.route('/health')
+def health_check():
+    return {"status": "healthy"}, 200
 
 def get_or_create_cart(conn):
     if 'session_id' not in session:
